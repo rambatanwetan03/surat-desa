@@ -92,7 +92,7 @@
             <div class="bg-white rounded-3xl shadow-sm p-6 border border-slate-200">
                 <!-- Fitur Pencarian Klasifikasi Cepat -->
                 <div class="mb-6 p-4 bg-blue-50 rounded-2xl border border-blue-100">
-                    <label class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2 block">Cari Kode Klasifikasi Cepat</label>
+                    <label class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-2 block">Cari Klasifikasi Cepat</label>
                     <div class="relative">
                         <input type="text" id="quick-search-kat" onkeyup="filterKlasifikasi()" placeholder="Ketik kata kunci (misal: Undangan, Lahir, RT)..." class="w-full p-3 pl-10 bg-white rounded-xl border border-blue-200 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                         <div class="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400">
@@ -658,7 +658,7 @@
                         <input type="number" id="urut" required class="w-full p-3.5 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-bold text-blue-700" placeholder="Sesuaikan Nomor Urut">
                     </div>
                     <div class="md:col-span-12">
-                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Perihal / Keterangan Surat / Tujuan Surat </label>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Perihal / Keterangan Surat / Tujuan Surat</label>
                         <input type="text" id="perihal" required class="w-full p-3.5 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-semibold" placeholder="Ketik keterangan perihal surat di sini...">
                     </div>
                     <div class="md:col-span-12 mt-2 border-t border-slate-100 pt-5">
@@ -691,6 +691,14 @@
                             <option value="">-- Pilih Perangkat --</option>
                             <option>Kasi Pemerintahan</option><option>Kasi Pelayanan</option><option>Sekretaris Desa</option><option>Kaur Keuangan</option><option>Kaur Perencanaan</option><option>Kaur TU dan Umum</option><option>Lebe</option>
                         </select>
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nama Perangkat yang Membuat Surat</label>
+                        <select id="nama_pembuat" required class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200">
+                            <option value="">-- Pilih Jabatan Terlebih Dahulu --</option>
+                        </select>
+                        <input type="text" id="nama_pembuat_manual" class="hidden w-full mt-2 p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" placeholder="Ketik nama perangkat desa lainnya">
+                        <p id="nama-pembuat-hint" class="hidden text-xs text-slate-500 mt-1">Isi nama perangkat secara manual.</p>
                     </div>
                     <div class="md:col-span-6">
                         <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ditandatangani Oleh</label>
@@ -772,6 +780,59 @@
         const SUPABASE_URL = "https://frrguknttghhnulhidtl.supabase.co";
         const SUPABASE_KEY = "sb_publishable_1q-J0-kJWnarTudRTH8vlQ_qw_kTilk";
         const LOGIN = { u: "KLIWON03", p: "RAMWET03" };
+
+        // Daftar nama perangkat berdasarkan jabatan. Pilihan "Lainnya" dapat diisi manual.
+        const DAFTAR_NAMA_PERANGKAT = {
+            "Kasi Pemerintahan": ["Hari Apriyanto", "Pipit Supriyatin"],
+            "Kasi Pelayanan": ["Imron Rosadi", "Wartono"],
+            "Lebe": ["Imron Rosadi", "Wartono"],
+            "Sekretaris Desa": ["Sudarto"],
+            "Kaur Keuangan": ["Tri Yanuar Anggara, SH."],
+            "Kaur Perencanaan": ["Wati Catwati"]
+        };
+
+        function isiNamaPembuat(namaTerpilih = '') {
+            const jabatan = document.getElementById('dibuat_oleh').value;
+            const pilihanNama = document.getElementById('nama_pembuat');
+            const inputManual = document.getElementById('nama_pembuat_manual');
+            const daftar = DAFTAR_NAMA_PERANGKAT[jabatan] || [];
+            pilihanNama.innerHTML = '<option value="">-- Pilih Nama Perangkat --</option>';
+            daftar.forEach(nama => {
+                const option = document.createElement('option');
+                option.value = nama;
+                option.textContent = nama;
+                pilihanNama.appendChild(option);
+            });
+            const manualOption = document.createElement('option');
+            manualOption.value = '__manual__';
+            manualOption.textContent = 'Perangkat Desa Lainnya (Isi Manual)';
+            pilihanNama.appendChild(manualOption);
+
+            if (namaTerpilih && daftar.includes(namaTerpilih)) {
+                pilihanNama.value = namaTerpilih;
+                inputManual.value = '';
+            } else if (namaTerpilih) {
+                pilihanNama.value = '__manual__';
+                inputManual.value = namaTerpilih;
+            } else {
+                pilihanNama.value = '';
+                inputManual.value = '';
+            }
+            pilihanNama.disabled = !jabatan;
+            toggleManualNamaPembuat();
+        }
+
+        function toggleManualNamaPembuat() {
+            const manual = document.getElementById('nama_pembuat').value === '__manual__';
+            const input = document.getElementById('nama_pembuat_manual');
+            input.classList.toggle('hidden', !manual);
+            document.getElementById('nama-pembuat-hint').classList.toggle('hidden', !manual);
+            input.required = manual;
+            if (!manual) input.value = '';
+        }
+
+        document.getElementById('nama_pembuat').addEventListener('change', toggleManualNamaPembuat);
+        document.getElementById('dibuat_oleh').addEventListener('change', () => isiNamaPembuat());
 
         let db = null;
         let dataSurat = [];
@@ -1022,7 +1083,7 @@ dataSurat = cleanData || [];
                     <td class="p-4"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded font-bold text-xs">${formatNomor(s)}</span></td>
                     <td class="p-4 text-xs font-medium text-slate-600">${safeText(s.perihal)}</td>
                     <td class="p-4 text-xs text-slate-600">${safeText(s.pemohon_nama)}<br><span class="text-slate-400">${safeText(s.pemohon_nik)}</span></td>
-                    <td class="p-4 text-xs text-slate-600">${safeText(s.dibuat_oleh)}</td>
+                    <td class="p-4 text-xs text-slate-600">${safeText(s.dibuat_oleh)}<br><span class="text-slate-400">${safeText(s.nama_pembuat || '-')}</span></td>
                     <td class="p-4 text-xs text-slate-600">${safeText(s.ditandatangani_oleh)}</td>
                     <td class="p-4 text-center">
                         <div class="inline-flex items-center justify-center gap-2">
@@ -1057,6 +1118,7 @@ dataSurat = cleanData || [];
             document.getElementById('pemohon_jk').value = surat.pemohon_jk || '';
             document.getElementById('pemohon_alamat').value = surat.pemohon_alamat || '';
             document.getElementById('dibuat_oleh').value = surat.dibuat_oleh || '';
+            isiNamaPembuat(surat.nama_pembuat || '');
             document.getElementById('ditandatangani_oleh').value = surat.ditandatangani_oleh || '';
             document.getElementById('submit-surat-btn').textContent = 'Simpan Perubahan';
             document.getElementById('submit-surat-btn').classList.remove('bg-emerald-600','hover:bg-emerald-700');
@@ -1089,6 +1151,7 @@ dataSurat = cleanData || [];
                 pemohon_jk: document.getElementById('pemohon_jk').value,
                 pemohon_alamat: document.getElementById('pemohon_alamat').value.trim(),
                 dibuat_oleh: document.getElementById('dibuat_oleh').value,
+                nama_pembuat: document.getElementById('nama_pembuat').value === '__manual__' ? document.getElementById('nama_pembuat_manual').value.trim() : document.getElementById('nama_pembuat').value,
                 ditandatangani_oleh: document.getElementById('ditandatangani_oleh').value
             };
             const isDuplicate = dataSurat.some(s => {
@@ -1185,10 +1248,10 @@ dataSurat = cleanData || [];
             doc.text("LAPORAN PENOMORAN SURAT DESA RAMBATAN WETAN", 14, 20);
             doc.setFontSize(10);
             doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 28);
-            const tableData = dataSurat.map(s => [s.tanggal, formatNomor(s), s.perihal, `${s.pemohon_nama || '-'}\nNIK: ${s.pemohon_nik || '-'}\n${s.pemohon_jk || '-'}\n${s.pemohon_alamat || '-'}`, s.dibuat_oleh || '-', s.ditandatangani_oleh || '-']);
+            const tableData = dataSurat.map(s => [s.tanggal, formatNomor(s), s.perihal, `${s.pemohon_nama || '-'}\nNIK: ${s.pemohon_nik || '-'}\n${s.pemohon_jk || '-'}\n${s.pemohon_alamat || '-'}`, `${s.dibuat_oleh || '-'}\n${s.nama_pembuat || '-'}`, s.ditandatangani_oleh || '-']);
             doc.autoTable({
                 startY: 35,
-                head: [['Tanggal', 'Nomor Surat', 'Perihal', 'Pemohon', 'Dibuat Oleh', 'Ditandatangani']],
+                head: [['Tanggal', 'Nomor Surat', 'Perihal', 'Pemohon', 'Jabatan & Nama Pembuat', 'Ditandatangani']],
                 body: tableData,
                 theme: 'grid',
                 headStyles: { fillStyle: [30, 58, 138] }
@@ -1197,8 +1260,8 @@ dataSurat = cleanData || [];
         }
 
         function downloadWord() {
-            let tableHtml = `<table border="1" style="border-collapse: collapse; width: 100%;"><tr style="background-color: #f2f2f2;"><th>Tanggal</th><th>Nomor Surat</th><th>Perihal</th><th>Nama Pemohon</th><th>NIK</th><th>Jenis Kelamin</th><th>Alamat</th><th>Dibuat Oleh</th><th>Ditandatangani Oleh</th></tr>`;
-            dataSurat.forEach(s => { tableHtml += `<tr><td>${safeText(s.tanggal)}</td><td>${safeText(formatNomor(s))}</td><td>${safeText(s.perihal)}</td><td>${safeText(s.pemohon_nama)}</td><td>${safeText(s.pemohon_nik)}</td><td>${safeText(s.pemohon_jk)}</td><td>${safeText(s.pemohon_alamat)}</td><td>${safeText(s.dibuat_oleh)}</td><td>${safeText(s.ditandatangani_oleh)}</td></tr>`; });
+            let tableHtml = `<table border="1" style="border-collapse: collapse; width: 100%;"><tr style="background-color: #f2f2f2;"><th>Tanggal</th><th>Nomor Surat</th><th>Perihal</th><th>Nama Pemohon</th><th>NIK</th><th>Jenis Kelamin</th><th>Alamat</th><th>Jabatan Pembuat</th><th>Nama Perangkat Pembuat</th><th>Ditandatangani Oleh</th></tr>`;
+            dataSurat.forEach(s => { tableHtml += `<tr><td>${safeText(s.tanggal)}</td><td>${safeText(formatNomor(s))}</td><td>${safeText(s.perihal)}</td><td>${safeText(s.pemohon_nama)}</td><td>${safeText(s.pemohon_nik)}</td><td>${safeText(s.pemohon_jk)}</td><td>${safeText(s.pemohon_alamat)}</td><td>${safeText(s.dibuat_oleh)}</td><td>${safeText(s.nama_pembuat)}</td><td>${safeText(s.ditandatangani_oleh)}</td></tr>`; });
             tableHtml += `</table>`;
             const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body><h2 style='text-align:center'>LAPORAN PENOMORAN SURAT DESA RAMBATAN WETAN</h2>";
             const source = header + tableHtml + "</body></html>";
