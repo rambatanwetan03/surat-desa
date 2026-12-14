@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>E-Penomoran Desa Rambatan Wetan</title>
+    <title>Nomor Kode Klasifikasi Desa Rambatan Wetan</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
@@ -700,7 +700,10 @@
                         </select>
                     </div>
                     <div class="md:col-span-12">
-                        <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase shadow-lg hover:bg-emerald-700 transition-all btn-touch">Simpan & Cetak Nomor</button>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button type="submit" id="submit-surat-btn" class="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase shadow-lg hover:bg-emerald-700 transition-all btn-touch">Simpan & Cetak Nomor</button>
+                            <button type="button" id="cancel-edit-btn" onclick="batalEditSurat()" class="hidden sm:w-auto bg-slate-200 text-slate-700 px-6 py-4 rounded-2xl font-bold hover:bg-slate-300 transition-all">Batal Edit</button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -772,6 +775,7 @@
 
         let db = null;
         let dataSurat = [];
+        let editingSuratId = null;
 // ✅ AMBIL NOMOR DARI DATABASE (ANTI BENTROK)
 async function getNextNumberFromDB(kode, tanggal) {
     const tahun = new Date(tanggal).getFullYear();
@@ -1021,82 +1025,124 @@ dataSurat = cleanData || [];
                     <td class="p-4 text-xs text-slate-600">${safeText(s.dibuat_oleh)}</td>
                     <td class="p-4 text-xs text-slate-600">${safeText(s.ditandatangani_oleh)}</td>
                     <td class="p-4 text-center">
-                        <button onclick="hapusSurat('${s.id}')" class="text-red-400 hover:text-red-600">
-                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
+                        <div class="inline-flex items-center justify-center gap-2">
+                            <button onclick="editSurat('${s.id}')" title="Edit data surat" class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-lg text-xs font-bold">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l2.651 2.651M7 17l3.5-.5L19.5 7.5a1.879 1.879 0 00-2.657-2.657L7.843 13.843 7 17z"/></svg>
+                                Edit
+                            </button>
+                            <button onclick="hapusSurat('${s.id}')" title="Hapus data surat" class="inline-flex items-center gap-1 bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 rounded-lg text-xs font-bold">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                Hapus
+                            </button>
+                        </div>
                     </td>
                 `;
                 body.appendChild(tr);
             });
         }
 
+        function editSurat(id) {
+            const surat = dataSurat.find(s => String(s.id) === String(id));
+            if (!surat) {
+                showMsg('Data tidak ditemukan', 'Data surat yang akan diedit tidak ditemukan.', 'error');
+                return;
+            }
+            editingSuratId = surat.id;
+            document.getElementById('tgl').value = surat.tanggal || '';
+            document.getElementById('kat').value = surat.kode || '';
+            document.getElementById('urut').value = surat.urut || '';
+            document.getElementById('perihal').value = surat.perihal || '';
+            document.getElementById('pemohon_nama').value = surat.pemohon_nama || '';
+            document.getElementById('pemohon_nik').value = surat.pemohon_nik || '';
+            document.getElementById('pemohon_jk').value = surat.pemohon_jk || '';
+            document.getElementById('pemohon_alamat').value = surat.pemohon_alamat || '';
+            document.getElementById('dibuat_oleh').value = surat.dibuat_oleh || '';
+            document.getElementById('ditandatangani_oleh').value = surat.ditandatangani_oleh || '';
+            document.getElementById('submit-surat-btn').textContent = 'Simpan Perubahan';
+            document.getElementById('submit-surat-btn').classList.remove('bg-emerald-600','hover:bg-emerald-700');
+            document.getElementById('submit-surat-btn').classList.add('bg-amber-500','hover:bg-amber-600');
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            document.getElementById('surat-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function batalEditSurat() {
+            editingSuratId = null;
+            document.getElementById('surat-form').reset();
+            document.getElementById('tgl').valueAsDate = new Date();
+            document.getElementById('submit-surat-btn').textContent = 'Simpan & Cetak Nomor';
+            document.getElementById('submit-surat-btn').classList.remove('bg-amber-500','hover:bg-amber-600');
+            document.getElementById('submit-surat-btn').classList.add('bg-emerald-600','hover:bg-emerald-700');
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            autoSearchNumber();
+        }
+
         document.getElementById('surat-form').onsubmit = async (e) => {
             e.preventDefault();
             const payload = {
-    tanggal: document.getElementById('tgl').value,
-    kode: document.getElementById('kat').value,
-    urut: document.getElementById('urut').value,
-    tahun: new Date(document.getElementById('tgl').value).getFullYear(), // ✅ TAMBAHAN
-    perihal: document.getElementById('perihal').value.trim(),
-    pemohon_nama: document.getElementById('pemohon_nama').value.trim(),
-    pemohon_nik: document.getElementById('pemohon_nik').value.trim(),
-    pemohon_jk: document.getElementById('pemohon_jk').value,
-    pemohon_alamat: document.getElementById('pemohon_alamat').value.trim(),
-    dibuat_oleh: document.getElementById('dibuat_oleh').value,
-    ditandatangani_oleh: document.getElementById('ditandatangani_oleh').value,
-    created_at: new Date().toISOString()
-};
-const isDuplicate = dataSurat.some(s => {
-    const t1 = new Date(s.tanggal);
-    const t2 = new Date(payload.tanggal);
+                tanggal: document.getElementById('tgl').value,
+                kode: document.getElementById('kat').value,
+                urut: document.getElementById('urut').value,
+                tahun: new Date(document.getElementById('tgl').value).getFullYear(),
+                perihal: document.getElementById('perihal').value.trim(),
+                pemohon_nama: document.getElementById('pemohon_nama').value.trim(),
+                pemohon_nik: document.getElementById('pemohon_nik').value.trim(),
+                pemohon_jk: document.getElementById('pemohon_jk').value,
+                pemohon_alamat: document.getElementById('pemohon_alamat').value.trim(),
+                dibuat_oleh: document.getElementById('dibuat_oleh').value,
+                ditandatangani_oleh: document.getElementById('ditandatangani_oleh').value
+            };
+            const isDuplicate = dataSurat.some(s => {
+                if (editingSuratId !== null && String(s.id) === String(editingSuratId)) return false;
+                const t1 = new Date(s.tanggal);
+                const t2 = new Date(payload.tanggal);
+                return s.kode === payload.kode && Number(s.urut) === Number(payload.urut) && t1.getFullYear() === t2.getFullYear();
+            });
+            if (isDuplicate) {
+                showMsg('Peringatan!', 'Nomor surat sudah digunakan. Periksa kembali nomor urut dan klasifikasi.', 'error');
+                return;
+            }
 
-    return (
-        s.kode === payload.kode &&
-        Number(s.urut) === Number(payload.urut) &&
-        t1.getFullYear() === t2.getFullYear()
-    );
-});
-
-if (isDuplicate) {
-    showMsg("Peringatan!", "Nomor surat sudah digunakan (duplikat). Data otomatis dibatalkan.", "error");
-
-    // Reset input biar tidak tersimpan
-    document.getElementById('urut').value = '';
-    document.getElementById('perihal').value = '';
-
-    showLoader(false);
-    return;
-}
             showLoader(true);
             try {
-                const { error } = await db.from('surat').insert([payload]);
-
-if (error) {
-    if (error.message.includes('duplicate')) {
-        showMsg("Bentrok!", "Nomor sedang dipakai user lain, mengambil nomor baru...");
-
-        await autoSearchNumber(); // ambil nomor baru
-        showLoader(false);
-        return;
-    } else {
-        throw error;
-    }
-}
-                
-                // Bersihkan form setelah data berhasil disimpan
+                let error;
+                if (editingSuratId !== null) {
+                    const result = await db.from('surat').update(payload).eq('id', editingSuratId);
+                    error = result.error;
+                } else {
+                    payload.created_at = new Date().toISOString();
+                    const result = await db.from('surat').insert([payload]);
+                    error = result.error;
+                }
+                if (error) throw error;
+                const wasEditing = editingSuratId !== null;
+                editingSuratId = null;
                 document.getElementById('surat-form').reset();
                 document.getElementById('tgl').valueAsDate = new Date();
+                document.getElementById('submit-surat-btn').textContent = 'Simpan & Cetak Nomor';
+                document.getElementById('submit-surat-btn').classList.remove('bg-amber-500','hover:bg-amber-600');
+                document.getElementById('submit-surat-btn').classList.add('bg-emerald-600','hover:bg-emerald-700');
+                document.getElementById('cancel-edit-btn').classList.add('hidden');
                 document.getElementById('quick-search-kat').value = '';
-                filterKlasifikasi();
-                
-                fetchData();
+                await fetchData();
+                showMsg('Berhasil', wasEditing ? 'Perubahan data surat berhasil disimpan.' : 'Nomor surat berhasil disimpan.');
             } catch (err) {
                 console.error(err);
-                payload.id = Date.now().toString();
-                dataSurat.unshift(payload);
-                localStorage.setItem('backup_surat', JSON.stringify(dataSurat));
-                renderTable();
-                showMsg("Offline Mode", "Data disimpan di lokal browser.");
+                if (editingSuratId !== null) {
+                    const index = dataSurat.findIndex(s => String(s.id) === String(editingSuratId));
+                    if (index !== -1) dataSurat[index] = { ...dataSurat[index], ...payload };
+                    localStorage.setItem('backup_surat', JSON.stringify(dataSurat));
+                    editingSuratId = null;
+                    batalEditSurat();
+                    renderTable();
+                    showMsg('Mode Offline', 'Perubahan disimpan di cadangan lokal browser. Sinkronkan kembali ke database saat koneksi tersedia.');
+                } else {
+                    payload.id = Date.now().toString();
+                    payload.created_at = new Date().toISOString();
+                    dataSurat.unshift(payload);
+                    localStorage.setItem('backup_surat', JSON.stringify(dataSurat));
+                    renderTable();
+                    showMsg('Mode Offline', 'Data disimpan di cadangan lokal browser.');
+                }
             }
             showLoader(false);
         };
