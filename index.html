@@ -661,6 +661,44 @@
                         <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Perihal / Keterangan Surat</label>
                         <input type="text" id="perihal" required class="w-full p-3.5 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-semibold" placeholder="Ketik keterangan perihal surat di sini...">
                     </div>
+                    <div class="md:col-span-12 mt-2 border-t border-slate-100 pt-5">
+                        <h3 class="text-sm font-black text-blue-900 uppercase mb-3">Data Pemohon Surat</h3>
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nama Pemohon</label>
+                        <input type="text" id="pemohon_nama" required autocomplete="name" class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" placeholder="Nama lengkap pemohon">
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">NIK Pemohon</label>
+                        <input type="text" id="pemohon_nik" required inputmode="numeric" maxlength="16" pattern="[0-9]{16}" title="NIK harus terdiri dari 16 digit" class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" placeholder="16 digit NIK">
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Jenis Kelamin</label>
+                        <select id="pemohon_jk" required class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200">
+                            <option value="">-- Pilih --</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-8">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Alamat Pemohon</label>
+                        <input type="text" id="pemohon_alamat" required class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500" placeholder="Alamat lengkap / Blok / RT / RW">
+                    </div>
+                    <div class="md:col-span-12 mt-2 border-t border-slate-100 pt-5">
+                        <h3 class="text-sm font-black text-blue-900 uppercase mb-3">Petugas Pengelola dan Penandatangan</h3>
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Surat Dibuat Oleh</label>
+                        <select id="dibuat_oleh" required class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200">
+                            <option value="">-- Pilih Perangkat --</option>
+                            <option>Kasi Pemerintahan</option><option>Kasi Pelayanan</option><option>Sekretaris Desa</option><option>Kaur Keuangan</option><option>Kaur Perencanaan</option><option>Kaur TU dan Umum</option><option>Lebe</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ditandatangani Oleh</label>
+                        <select id="ditandatangani_oleh" required class="w-full p-3.5 bg-slate-50 rounded-xl ring-1 ring-slate-200">
+                            <option value="">-- Pilih Penandatangan --</option>
+                            <option>Kuwu</option><option>Sekretaris Desa</option><option>Kaur Keuangan</option>
+                        </select>
+                    </div>
                     <div class="md:col-span-12">
                         <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase shadow-lg hover:bg-emerald-700 transition-all btn-touch">Simpan & Cetak Nomor</button>
                     </div>
@@ -706,6 +744,9 @@
                                 <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Tgl</th>
                                 <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Nomor</th>
                                 <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Perihal</th>
+                                <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Pemohon</th>
+                                <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Dibuat Oleh</th>
+                                <th class="p-4 text-[10px] font-bold text-slate-400 uppercase">Penandatangan</th>
                                 <th class="p-4 text-center text-[10px] font-bold text-slate-400 uppercase">Aksi</th>
                             </tr>
                         </thead>
@@ -960,6 +1001,10 @@ dataSurat = cleanData || [];
     }
     showLoader(false);
 }
+        function safeText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
         function renderTable(displayData = dataSurat) {
             const body = document.getElementById('table-body');
             body.innerHTML = '';
@@ -971,7 +1016,10 @@ dataSurat = cleanData || [];
                 tr.innerHTML = `
                     <td class="p-4 font-semibold text-slate-500 text-xs">${s.tanggal}</td>
                     <td class="p-4"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded font-bold text-xs">${formatNomor(s)}</span></td>
-                    <td class="p-4 text-xs font-medium text-slate-600">${s.perihal}</td>
+                    <td class="p-4 text-xs font-medium text-slate-600">${safeText(s.perihal)}</td>
+                    <td class="p-4 text-xs text-slate-600">${safeText(s.pemohon_nama)}<br><span class="text-slate-400">${safeText(s.pemohon_nik)}</span></td>
+                    <td class="p-4 text-xs text-slate-600">${safeText(s.dibuat_oleh)}</td>
+                    <td class="p-4 text-xs text-slate-600">${safeText(s.ditandatangani_oleh)}</td>
                     <td class="p-4 text-center">
                         <button onclick="hapusSurat('${s.id}')" class="text-red-400 hover:text-red-600">
                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -989,7 +1037,13 @@ dataSurat = cleanData || [];
     kode: document.getElementById('kat').value,
     urut: document.getElementById('urut').value,
     tahun: new Date(document.getElementById('tgl').value).getFullYear(), // ✅ TAMBAHAN
-    perihal: document.getElementById('perihal').value,
+    perihal: document.getElementById('perihal').value.trim(),
+    pemohon_nama: document.getElementById('pemohon_nama').value.trim(),
+    pemohon_nik: document.getElementById('pemohon_nik').value.trim(),
+    pemohon_jk: document.getElementById('pemohon_jk').value,
+    pemohon_alamat: document.getElementById('pemohon_alamat').value.trim(),
+    dibuat_oleh: document.getElementById('dibuat_oleh').value,
+    ditandatangani_oleh: document.getElementById('ditandatangani_oleh').value,
     created_at: new Date().toISOString()
 };
 const isDuplicate = dataSurat.some(s => {
@@ -1029,7 +1083,9 @@ if (error) {
     }
 }
                 
-                // Reset quick search also
+                // Bersihkan form setelah data berhasil disimpan
+                document.getElementById('surat-form').reset();
+                document.getElementById('tgl').valueAsDate = new Date();
                 document.getElementById('quick-search-kat').value = '';
                 filterKlasifikasi();
                 
@@ -1067,6 +1123,8 @@ if (error) {
 
         return (
             (s.perihal || '').toLowerCase().includes(val) ||
+            (s.pemohon_nama || '').toLowerCase().includes(val) ||
+            (s.pemohon_nik || '').toLowerCase().includes(val) ||
             nomor.toLowerCase().includes(val)
         );
     });
@@ -1076,15 +1134,15 @@ if (error) {
 
         function downloadPDF() {
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
             doc.setFontSize(16);
             doc.text("LAPORAN PENOMORAN SURAT DESA RAMBATAN WETAN", 14, 20);
             doc.setFontSize(10);
             doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 28);
-            const tableData = dataSurat.map(s => [s.tanggal, formatNomor(s), s.perihal]);
+            const tableData = dataSurat.map(s => [s.tanggal, formatNomor(s), s.perihal, `${s.pemohon_nama || '-'}\nNIK: ${s.pemohon_nik || '-'}\n${s.pemohon_jk || '-'}\n${s.pemohon_alamat || '-'}`, s.dibuat_oleh || '-', s.ditandatangani_oleh || '-']);
             doc.autoTable({
                 startY: 35,
-                head: [['Tanggal', 'Nomor Surat', 'Perihal / Keterangan']],
+                head: [['Tanggal', 'Nomor Surat', 'Perihal', 'Pemohon', 'Dibuat Oleh', 'Ditandatangani']],
                 body: tableData,
                 theme: 'grid',
                 headStyles: { fillStyle: [30, 58, 138] }
@@ -1093,8 +1151,8 @@ if (error) {
         }
 
         function downloadWord() {
-            let tableHtml = `<table border="1" style="border-collapse: collapse; width: 100%;"><tr style="background-color: #f2f2f2;"><th>Tanggal</th><th>Nomor Surat</th><th>Perihal / Keterangan</th></tr>`;
-            dataSurat.forEach(s => { tableHtml += `<tr><td>${s.tanggal}</td><td>${formatNomor(s)}</td><td>${s.perihal}</td></tr>`; });
+            let tableHtml = `<table border="1" style="border-collapse: collapse; width: 100%;"><tr style="background-color: #f2f2f2;"><th>Tanggal</th><th>Nomor Surat</th><th>Perihal</th><th>Nama Pemohon</th><th>NIK</th><th>Jenis Kelamin</th><th>Alamat</th><th>Dibuat Oleh</th><th>Ditandatangani Oleh</th></tr>`;
+            dataSurat.forEach(s => { tableHtml += `<tr><td>${safeText(s.tanggal)}</td><td>${safeText(formatNomor(s))}</td><td>${safeText(s.perihal)}</td><td>${safeText(s.pemohon_nama)}</td><td>${safeText(s.pemohon_nik)}</td><td>${safeText(s.pemohon_jk)}</td><td>${safeText(s.pemohon_alamat)}</td><td>${safeText(s.dibuat_oleh)}</td><td>${safeText(s.ditandatangani_oleh)}</td></tr>`; });
             tableHtml += `</table>`;
             const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body><h2 style='text-align:center'>LAPORAN PENOMORAN SURAT DESA RAMBATAN WETAN</h2>";
             const source = header + tableHtml + "</body></html>";
