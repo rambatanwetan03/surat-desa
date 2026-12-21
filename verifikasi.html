@@ -1,61 +1,202 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verifikasi Dokumen - Desa Rambatan Wetan</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
-<style>body{font-family:Arial,sans-serif}.break{overflow-wrap:anywhere}</style>
+<style>
+  body { font-family: Arial, sans-serif; }
+  .break { overflow-wrap: anywhere; }
+</style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-800">
 <main class="max-w-2xl mx-auto p-4 sm:p-6">
-<section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-<header class="p-6 text-center border-b-4 border-yellow-500">
-<div id="logo-wrap" class="mx-auto mb-3 w-20 h-24 flex items-center justify-center"><img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/Seal_of_Indramayu_Regency.svg" alt="Lambang Kabupaten Indramayu" class="max-h-24 max-w-20 object-contain" onerror="this.parentElement.textContent='LAMBANG INDRAMAYU'"></div>
-<p class="text-xs sm:text-sm font-bold tracking-wide">PEMERINTAH KABUPATEN INDRAMAYU</p>
-<p class="text-xs sm:text-sm font-bold tracking-wide">KECAMATAN SINDANG</p>
-<h1 class="text-base sm:text-lg font-black tracking-wide">DESA RAMBATAN WETAN</h1>
-<p class="text-xs text-slate-500 mt-2">Jl. Raya Rambatan Wetan | desa-rambatanwetan.desa.id</p>
-</header>
-<div class="p-5 sm:p-7">
-<div id="state" class="text-center rounded-xl p-4 bg-slate-100 text-slate-600 font-bold">Memeriksa dokumen...</div>
-<h2 class="text-center text-lg font-black mt-5">VERIFIKASI DOKUMEN RESMI DESA</h2>
-<p class="text-center text-sm text-slate-500 mt-2">Dokumen tercatat dalam sistem administrasi Pemerintah Desa Rambatan Wetan.</p>
-<div id="detail" class="mt-6 hidden">
-<h3 class="font-black text-sm tracking-wide border-b pb-2 mb-3">DETAIL DOKUMEN</h3>
-<div class="overflow-hidden rounded-lg border border-slate-200">
-<table class="w-full text-sm"><tbody id="rows" class="divide-y divide-slate-100"></tbody></table>
-</div>
-<p class="text-xs text-slate-500 mt-4">Halaman ini menampilkan data verifikasi dari sistem administrasi desa. NIK ditampilkan secara tersamarkan.</p>
-</div>
-<div id="error" class="hidden text-center mt-5 text-sm text-slate-600"></div>
-</div>
-<footer class="bg-slate-50 border-t p-4 text-center text-xs text-slate-500">Pemerintah Desa Rambatan Wetan · Kecamatan Sindang · Kabupaten Indramayu</footer>
-</section>
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <header class="p-6 text-center border-b-4 border-yellow-500">
+      <div id="logo-wrap" class="mx-auto mb-3 w-20 h-24 flex items-center justify-center">
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Seal_of_Indramayu_Regency.svg/382px-Seal_of_Indramayu_Regency.svg.png"
+          alt="Lambang Kabupaten Indramayu"
+          class="max-h-24 max-w-20 object-contain"
+          onerror="this.parentElement.textContent='LAMBANG INDRAMAYU'">
+      </div>
+      <p class="text-xs sm:text-sm font-bold tracking-wide">PEMERINTAH KABUPATEN INDRAMAYU</p>
+      <p class="text-xs sm:text-sm font-bold tracking-wide">KECAMATAN SINDANG</p>
+      <h1 class="text-base sm:text-lg font-black tracking-wide">DESA RAMBATAN WETAN</h1>
+      <p class="text-xs text-slate-500 mt-2">Jl. Raya Rambatan Wetan | desa-rambatanwetan.desa.id</p>
+    </header>
+
+    <div class="p-5 sm:p-7">
+      <div id="state" class="text-center rounded-xl p-4 bg-slate-100 text-slate-600 font-bold">
+        Memeriksa dokumen...
+      </div>
+
+      <h2 class="text-center text-lg font-black mt-5">VERIFIKASI DOKUMEN RESMI DESA</h2>
+      <p class="text-center text-sm text-slate-500 mt-2">
+        Dokumen tercatat dalam sistem administrasi Pemerintah Desa Rambatan Wetan.
+      </p>
+
+      <div id="detail" class="mt-6 hidden">
+        <h3 class="font-black text-sm tracking-wide border-b pb-2 mb-3">DETAIL DOKUMEN</h3>
+        <div class="overflow-hidden rounded-lg border border-slate-200">
+          <table class="w-full text-sm">
+            <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-500 mt-4">
+          Halaman ini menampilkan data verifikasi dari sistem administrasi desa.
+          NIK ditampilkan secara tersamarkan.
+        </p>
+      </div>
+
+      <div id="error" class="hidden text-center mt-5 text-sm text-slate-600"></div>
+    </div>
+
+    <footer class="bg-slate-50 border-t p-4 text-center text-xs text-slate-500">
+      Pemerintah Desa Rambatan Wetan · Kecamatan Sindang · Kabupaten Indramayu
+    </footer>
+  </section>
 </main>
+
 <script>
 const SUPABASE_URL = 'https://frrguknttghhnulhidtl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_1q-J0-kJWnarTudRTH8vlQ_qw_kTilk';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const esc = v => String(v ?? '-').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tanggal = v => v ? new Date(v+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}) : '-';
-function row(label,value){return `<tr><th class="text-left font-semibold text-slate-500 p-3 w-2/5 align-top">${esc(label)}</th><td class="p-3 break">${esc(value || '-')}</td></tr>`;}
-async function main(){
- const token = new URLSearchParams(location.search).get('t');
- const state = document.getElementById('state');
- if(!token){state.className='text-center rounded-xl p-4 bg-red-50 text-red-700 font-bold';state.textContent='DOKUMEN TIDAK DITEMUKAN';document.getElementById('error').textContent='Kode verifikasi tidak lengkap.';document.getElementById('error').classList.remove('hidden');return;}
- try{
-  const {data,error}=await db.rpc('verifikasi_surat', {p_token:token});
-  if(error) throw error;
-  if(!data || !data.nomor_surat){state.className='text-center rounded-xl p-4 bg-red-50 text-red-700 font-bold';state.textContent='DOKUMEN TIDAK DITEMUKAN';document.getElementById('error').textContent='Data surat tidak ditemukan dalam sistem verifikasi Pemerintah Desa Rambatan Wetan.';document.getElementById('error').classList.remove('hidden');return;}
-  const valid=data.status_verifikasi==='valid';
-  state.className='text-center rounded-xl p-4 font-black '+(valid?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-700');
-  state.textContent=valid?'✓ DOKUMEN VALID':(data.status_verifikasi==='kedaluwarsa'?'DOKUMEN KEDALUWARSA':'DOKUMEN TIDAK BERLAKU');
-  const rows=document.getElementById('rows');
-  rows.innerHTML = row('Nomor Surat',data.nomor_surat)+row('Jenis Surat',data.jenis_surat || ('Kode klasifikasi '+data.kode))+row('Keterangan',data.perihal)+row('Nama Pemohon',data.pemohon_nama)+row('NIK',data.nik_disamarkan)+row('Tanggal Terbit',tanggal(data.tanggal))+row('Masa Berlaku',masaBerlaku(data.tanggal,data.berlaku_sampai))+row('Berlaku Sampai',data.berlaku_sampai?tanggal(data.berlaku_sampai):'Tidak ditentukan')+row('Penandatangan',data.ditandatangani_oleh)+row('Jabatan',data.jabatan_penandatangan);
-  document.getElementById('detail').classList.remove('hidden');
- }catch(e){console.error(e);state.className='text-center rounded-xl p-4 bg-amber-50 text-amber-800 font-bold';state.textContent='VERIFIKASI BELUM TERSEDIA';document.getElementById('error').textContent='Sistem verifikasi belum dikonfigurasi atau sedang tidak dapat diakses. Silakan hubungi Pemerintah Desa Rambatan Wetan.';document.getElementById('error').classList.remove('hidden');}
+
+const esc = v => String(v ?? '-').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const tanggal = v => v
+  ? new Date(String(v).substring(0, 10) + 'T00:00:00').toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    })
+  : '-';
+
+// Menghitung masa berlaku surat selama 2 bulan kalender.
+function hitungMasaBerlaku(tanggalTerbit) {
+  if (!tanggalTerbit) return null;
+
+  const bagian = String(tanggalTerbit).substring(0, 10).split('-').map(Number);
+  if (bagian.length !== 3 || bagian.some(n => !Number.isFinite(n))) return null;
+
+  const [tahun, bulan, hari] = bagian;
+  if (!tahun || bulan < 1 || bulan > 12 || hari < 1 || hari > 31) return null;
+
+  // Buat tanggal pertama pada bulan tujuan, lalu sesuaikan hari terakhir bulan.
+  const bulanTujuan = bulan - 1 + 2;
+  const tahunTujuan = tahun + Math.floor(bulanTujuan / 12);
+  const nomorBulanTujuan = bulanTujuan % 12;
+  const hariTerakhir = new Date(tahunTujuan, nomorBulanTujuan + 1, 0).getDate();
+
+  return new Date(tahunTujuan, nomorBulanTujuan, Math.min(hari, hariTerakhir));
 }
+
+function formatTanggal(date) {
+  if (!date) return '-';
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  });
+}
+
+function row(label, value) {
+  return `<tr>
+    <th class="text-left font-semibold text-slate-500 p-3 w-2/5 align-top">${esc(label)}</th>
+    <td class="p-3 break">${esc(value || '-')}</td>
+  </tr>`;
+}
+
+function tampilkanPesan(status, pesan, warna = 'red') {
+  const state = document.getElementById('state');
+  state.className = `text-center rounded-xl p-4 font-bold bg-${warna}-50 text-${warna}-700`;
+  state.textContent = status;
+
+  const error = document.getElementById('error');
+  error.textContent = pesan;
+  error.classList.remove('hidden');
+}
+
+async function main() {
+  const token = new URLSearchParams(location.search).get('t');
+  const state = document.getElementById('state');
+
+  if (!token) {
+    tampilkanPesan(
+      'DOKUMEN TIDAK DITEMUKAN',
+      'Kode verifikasi tidak lengkap.'
+    );
+    return;
+  }
+
+  try {
+    const { data, error } = await db.rpc('verifikasi_surat', { p_token: token });
+    if (error) throw error;
+
+    // Mendukung hasil RPC berbentuk satu objek atau satu baris array.
+    const surat = Array.isArray(data) ? data[0] : data;
+
+    if (!surat || !surat.nomor_surat) {
+      tampilkanPesan(
+        'DOKUMEN TIDAK DITEMUKAN',
+        'Data surat tidak ditemukan dalam sistem verifikasi Pemerintah Desa Rambatan Wetan.'
+      );
+      return;
+    }
+
+    const tanggalAkhir = hitungMasaBerlaku(surat.tanggal);
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+
+    const sudahKedaluwarsa = !tanggalAkhir || hariIni > tanggalAkhir;
+    const statusDariDatabase = surat.status_verifikasi;
+    const valid = statusDariDatabase === 'valid' && !sudahKedaluwarsa;
+    const statusKedaluwarsa =
+      statusDariDatabase === 'kedaluwarsa' || sudahKedaluwarsa;
+
+    state.className = 'text-center rounded-xl p-4 font-black ' +
+      (valid ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700');
+
+    state.textContent = valid
+      ? '✓ DOKUMEN VALID'
+      : statusKedaluwarsa
+        ? 'DOKUMEN KEDALUWARSA'
+        : 'DOKUMEN TIDAK BERLAKU';
+
+    const rows = document.getElementById('rows');
+    rows.innerHTML =
+      row('Nomor Surat', surat.nomor_surat) +
+      row('Jenis Surat', surat.jenis_surat || ('Kode klasifikasi ' + (surat.kode || '-'))) +
+      row('Keterangan', surat.perihal) +
+      row('Nama Pemohon', surat.pemohon_nama) +
+      row('NIK', surat.nik_disamarkan) +
+      row('Tanggal Terbit', tanggal(surat.tanggal)) +
+      row('Masa Berlaku', '2 bulan sejak tanggal diterbitkan') +
+      row('Berlaku Sampai', formatTanggal(tanggalAkhir)) +
+      row('Penandatangan', surat.ditandatangani_oleh) +
+      row('Jabatan', surat.jabatan_penandatangan);
+
+    document.getElementById('detail').classList.remove('hidden');
+  } catch (e) {
+    console.error(e);
+    tampilkanPesan(
+      'VERIFIKASI BELUM TERSEDIA',
+      'Sistem verifikasi belum dikonfigurasi atau sedang tidak dapat diakses. Silakan hubungi Pemerintah Desa Rambatan Wetan.',
+      'amber'
+    );
+  }
+}
+
 main();
 </script>
-</body></html>
+</body>
+</html>
