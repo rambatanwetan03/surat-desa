@@ -8,6 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
@@ -661,6 +662,11 @@
                         <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Perihal / Keterangan Surat / Tujuan Surat</label>
                         <input type="text" id="perihal" required class="w-full p-3.5 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-semibold" placeholder="Ketik keterangan perihal surat di sini...">
                     </div>
+                    <div class="md:col-span-6">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Berlaku Sampai (Opsional)</label>
+                        <input type="date" id="berlaku_sampai" class="w-full p-3.5 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-blue-500 transition-all font-semibold">
+                        <p class="text-[10px] text-slate-400 mt-1">Kosongkan jika surat tidak memiliki batas masa berlaku.</p>
+                    </div>
                     <div class="md:col-span-12 mt-2 border-t border-slate-100 pt-5">
                         <h3 class="text-sm font-black text-blue-900 uppercase mb-3">Data Pemohon Surat</h3>
                     </div>
@@ -794,6 +800,58 @@
         const SUPABASE_URL = "https://frrguknttghhnulhidtl.supabase.co";
         const SUPABASE_KEY = "sb_publishable_1q-J0-kJWnarTudRTH8vlQ_qw_kTilk";
         const LOGIN = { u: "KLIWON03", p: "RAMWET03" };
+        // Alamat halaman verifikasi publik. Ubah hanya bila alamat website desa berbeda.
+        const VERIFICATION_BASE_URL = "https://desa-rambatanwetan.desa.id/verifikasi.html";
+
+        function getJenisSuratByKode(kode) {
+            const select = document.getElementById('kat');
+            const option = Array.from(select.options).find(opt => opt.value === String(kode));
+            if (!option) return '';
+            return option.textContent.replace(/^\s*[^–-]+\s*[–-]\s*/, '').trim() || option.textContent.trim();
+        }
+
+        function getJenisSuratFromSelect() {
+            return getJenisSuratByKode(document.getElementById('kat').value);
+        }
+
+        function createVerificationToken() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID().replace(/-/g, '');
+            }
+            const bytes = new Uint8Array(24);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function downloadQRCode(id) {
+            const surat = dataSurat.find(s => String(s.id) === String(id));
+            if (!surat) return showMsg('Data tidak ditemukan', 'Data surat tidak ditemukan.', 'error');
+            if (!window.QRCode || !window.QRCode.toDataURL) return showMsg('QR Code belum siap', 'Periksa koneksi internet, lalu muat ulang aplikasi.', 'error');
+            showLoader(true);
+            try {
+                let token = surat.verification_token;
+                if (!token) token = createVerificationToken();
+                const jenisSurat = surat.jenis_surat || getJenisSuratByKode(surat.kode);
+                if (!surat.verification_token || !surat.jenis_surat) {
+                    const { error } = await db.from('surat').update({ verification_token: token, jenis_surat: jenisSurat }).eq('id', surat.id);
+                    if (error) throw error;
+                    surat.verification_token = token;
+                    surat.jenis_surat = jenisSurat;
+                }
+                const verifyUrl = `${VERIFICATION_BASE_URL}?t=${encodeURIComponent(token)}`;
+                const dataUrl = await QRCode.toDataURL(verifyUrl, { errorCorrectionLevel: 'H', margin: 3, width: 640, color: { dark: '#000000', light: '#FFFFFF' } });
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = `QR-${formatNomor(surat).replace(/[^a-zA-Z0-9-]/g, '-')}.png`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                showMsg('QR Code berhasil dibuat', 'File PNG hanya berisi gambar QR Code. Setelah dipindai, QR akan membuka halaman verifikasi surat.');
+            } catch (err) {
+                console.error(err);
+                showMsg('Gagal membuat QR Code', err.message || 'Periksa apakah kolom verifikasi sudah dipasang melalui file SQL yang disertakan.', 'error');
+            } finally { showLoader(false); }
+        }
 
         // Daftar nama perangkat berdasarkan jabatan. Pilihan "Lainnya" dapat diisi manual.
         const DAFTAR_NAMA_PERANGKAT = {
@@ -1121,7 +1179,11 @@ dataSurat = cleanData || [];
                     <td class="p-4 text-xs text-slate-600">${safeText(s.dibuat_oleh)}<br><span class="text-slate-400">${safeText(s.nama_pembuat || '-')}</span></td>
                     <td class="p-4 text-xs text-slate-600">${safeText(s.ditandatangani_oleh)}</td>
                     <td class="p-4 text-center">
-                        <div class="inline-flex items-center justify-center gap-2">
+                        <div class="inline-flex items-center justify-center gap-2 flex-wrap">
+                            <button onclick="downloadQRCode('${s.id}')" title="Unduh QR Code PNG" class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-2 rounded-lg text-xs font-bold">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14v2m-5 3h2m3 0h2v2h-2z"/></svg>
+                                QR PNG
+                            </button>
                             <button onclick="editSurat('${s.id}')" title="Edit data surat" class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-2 rounded-lg text-xs font-bold">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l2.651 2.651M7 17l3.5-.5L19.5 7.5a1.879 1.879 0 00-2.657-2.657L7.843 13.843 7 17z"/></svg>
                                 Edit
@@ -1148,6 +1210,7 @@ dataSurat = cleanData || [];
             document.getElementById('kat').value = surat.kode || '';
             document.getElementById('urut').value = surat.urut || '';
             document.getElementById('perihal').value = surat.perihal || '';
+            document.getElementById('berlaku_sampai').value = surat.berlaku_sampai || '';
             document.getElementById('pemohon_nama').value = surat.pemohon_nama || '';
             document.getElementById('pemohon_nik').value = surat.pemohon_nik || '';
             document.getElementById('pemohon_jk').value = surat.pemohon_jk || '';
@@ -1181,6 +1244,10 @@ dataSurat = cleanData || [];
                 urut: document.getElementById('urut').value,
                 tahun: new Date(document.getElementById('tgl').value).getFullYear(),
                 perihal: document.getElementById('perihal').value.trim(),
+                berlaku_sampai: document.getElementById('berlaku_sampai').value || null,
+                jenis_surat: getJenisSuratFromSelect(),
+                verification_token: (editingSuratId !== null ? (dataSurat.find(s => String(s.id) === String(editingSuratId))?.verification_token || createVerificationToken()) : createVerificationToken()),
+                status_verifikasi: (editingSuratId !== null ? (dataSurat.find(s => String(s.id) === String(editingSuratId))?.status_verifikasi || 'valid') : 'valid'),
                 pemohon_nama: document.getElementById('pemohon_nama').value.trim(),
                 pemohon_nik: document.getElementById('pemohon_nik').value.trim(),
                 pemohon_jk: document.getElementById('pemohon_jk').value,
@@ -1208,7 +1275,7 @@ dataSurat = cleanData || [];
                     error = result.error;
                 } else {
                     payload.created_at = new Date().toISOString();
-                    const result = await db.from('surat').insert([payload]);
+                    const result = await db.from('surat').insert([payload]).select().single();
                     error = result.error;
                 }
                 if (error) throw error;
@@ -1222,7 +1289,7 @@ dataSurat = cleanData || [];
                 document.getElementById('cancel-edit-btn').classList.add('hidden');
                 document.getElementById('quick-search-kat').value = '';
                 await fetchData();
-                showMsg('Berhasil', wasEditing ? 'Perubahan data surat berhasil disimpan.' : 'Nomor surat berhasil disimpan.');
+                showMsg('Berhasil', wasEditing ? 'Perubahan data surat berhasil disimpan. QR Code dapat diunduh dari kolom Aksi.' : 'Nomor surat berhasil disimpan. QR Code dapat diunduh dari kolom Aksi.');
             } catch (err) {
                 console.error(err);
                 if (editingSuratId !== null) {
