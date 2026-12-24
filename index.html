@@ -8,7 +8,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
@@ -799,9 +799,10 @@
     <script>
         const SUPABASE_URL = "https://frrguknttghhnulhidtl.supabase.co";
         const SUPABASE_KEY = "sb_publishable_1q-J0-kJWnarTudRTH8vlQ_qw_kTilk";
+        let SHARED_NUMBER_DB = null;
         const LOGIN = { u: "KLIWON03", p: "RAMWET03" };
         // Alamat halaman verifikasi publik. Ubah hanya bila alamat website desa berbeda.
-        const VERIFICATION_BASE_URL = "https://rambatanwetan03.github.io/surat-desa/verifikasi.html";
+        const VERIFICATION_BASE_URL = "https://desa-rambatanwetan.desa.id/verifikasi.html";
 
         function getJenisSuratByKode(kode) {
             const select = document.getElementById('kat');
@@ -911,29 +912,14 @@
         let editingSuratId = null;
 // ✅ AMBIL NOMOR DARI DATABASE (ANTI BENTROK)
 async function getNextNumberFromDB(kode, tanggal) {
-    const tahun = new Date(tanggal).getFullYear();
-
-    const { data, error } = await db
-        .from('surat')
-        .select('urut, tanggal')
-        .eq('kode', kode);
-
-    if (error) {
-        console.error("Error ambil data:", error);
-        return 1;
-    }
-
-    // Filter berdasarkan tahun yang sama
-    const filtered = (data || []).filter(s => {
-        return new Date(s.tanggal).getFullYear() === tahun;
-    });
-
-    if (filtered.length === 0) return 1;
-
-    // Ambil urut terbesar
-    const maxUrut = Math.max(...filtered.map(s => Number(s.urut) || 0));
-
-    return maxUrut + 1;
+    if (!SHARED_NUMBER_DB) throw new Error('Koneksi antrean pusat belum siap.');
+    const tahun = new Date(tanggal + 'T00:00:00').getFullYear();
+    const { data, error } = await SHARED_NUMBER_DB.rpc('peek_shared_letter_number', { p_code: kode, p_year: tahun });
+    if (error) throw new Error('Layanan nomor bersama belum siap: ' + error.message);
+    const row = Array.isArray(data) ? data[0] : data;
+    const next = Number(row?.next_number);
+    if (!Number.isInteger(next) || next < 1) throw new Error('Nomor berikutnya tidak valid dari layanan pusat.');
+    return next;
 }
         // ON LOAD CHECK SESSION
         window.onload = function() {
@@ -1021,20 +1007,15 @@ return `${s.kode}/${urut}/Pemdes-RW/${bulan}/${tahun}`;
 
         if (!tanggal) return;
 
-        // Hitung secara otomatis dari data lokal terlebih dahulu (responsif, anti delay, dan mendukung offline)
-        const tahun = new Date(tanggal).getFullYear();
-        const filteredLocal = dataSurat.filter(s => s.kode === kode && new Date(s.tanggal).getFullYear() === tahun);
-        
-        let next = 1;
-        if (filteredLocal.length > 0) {
-            const maxUrut = Math.max(...filteredLocal.map(s => Number(s.urut) || 0));
-            next = maxUrut + 1;
-        } else {
-            // Fallback panggil database jika data lokal belum sinkron/kosong
-            next = await getNextNumberFromDB(kode, tanggal);
+        // Pratinjau membaca antrean pusat; nomor dikunci atomik saat surat disimpan.
+        try {
+            const next = await getNextNumberFromDB(kode, tanggal);
+            document.getElementById('urut').value = next;
+        } catch (err) {
+            document.getElementById('urut').value = '';
+            showMsg('Antrean pusat belum siap', err.message + ' Jalankan berkas SQL integrasi terlebih dahulu. Jangan menyimpan surat secara offline.', 'error');
+            return;
         }
-
-        document.getElementById('urut').value = next;
 
         // TAMBAHAN: Otomatis memfilter tabel penomoran terakhir di bawah agar sinkron dengan klasifikasi surat yang terpilih
         const filtered = dataSurat.filter(s => s.kode === kode);
@@ -1085,6 +1066,9 @@ return `${s.kode}/${urut}/Pemdes-RW/${bulan}/${tahun}`;
             document.getElementById('tgl').valueAsDate = new Date();
             
             db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            SHARED_NUMBER_DB = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            });
             fetchData();
         }
 
@@ -1256,8 +1240,8 @@ dataSurat = cleanData || [];
                 nama_pembuat: document.getElementById('nama_pembuat').value === '__manual__' ? document.getElementById('nama_pembuat_manual').value.trim() : document.getElementById('nama_pembuat').value,
                 ditandatangani_oleh: document.getElementById('ditandatangani_oleh').value
             };
-            const isDuplicate = dataSurat.some(s => {
-                if (editingSuratId !== null && String(s.id) === String(editingSuratId)) return false;
+            const isDuplicate = editingSuratId !== null && dataSurat.some(s => {
+                if (String(s.id) === String(editingSuratId)) return false;
                 const t1 = new Date(s.tanggal);
                 const t2 = new Date(payload.tanggal);
                 return s.kode === payload.kode && Number(s.urut) === Number(payload.urut) && t1.getFullYear() === t2.getFullYear();
@@ -1274,6 +1258,16 @@ dataSurat = cleanData || [];
                     const result = await db.from('surat').update(payload).eq('id', editingSuratId);
                     error = result.error;
                 } else {
+                    const alloc = await SHARED_NUMBER_DB.rpc('allocate_shared_letter_number', {
+                        p_code: payload.kode, p_year: Number(payload.tahun)
+                    });
+                    if (alloc.error) throw new Error('Gagal mengambil nomor dari antrean pusat: ' + alloc.error.message);
+                    const allocatedRow = Array.isArray(alloc.data) ? alloc.data[0] : alloc.data;
+                    if (!allocatedRow || !Number.isInteger(Number(allocatedRow.assigned_number))) {
+                        throw new Error('Antrean pusat tidak mengembalikan nomor yang sah. Surat belum disimpan.');
+                    }
+                    payload.urut = Number(allocatedRow.assigned_number);
+                    document.getElementById('urut').value = payload.urut;
                     payload.created_at = new Date().toISOString();
                     const result = await db.from('surat').insert([payload]).select().single();
                     error = result.error;
@@ -1301,12 +1295,8 @@ dataSurat = cleanData || [];
                     renderTable();
                     showMsg('Mode Offline', 'Perubahan disimpan di cadangan lokal browser. Sinkronkan kembali ke database saat koneksi tersedia.');
                 } else {
-                    payload.id = Date.now().toString();
-                    payload.created_at = new Date().toISOString();
-                    dataSurat.unshift(payload);
-                    localStorage.setItem('backup_surat', JSON.stringify(dataSurat));
-                    renderTable();
-                    showMsg('Mode Offline', 'Data disimpan di cadangan lokal browser.');
+                    // Nomor bersama tidak boleh disimpan secara offline karena arsip pusat harus konsisten.
+                    showMsg('Gagal menyimpan surat', (err?.message || String(err)) + ' Nomor yang sudah dialokasikan tidak digunakan ulang. Periksa arsip sebelum mencoba kembali.', 'error');
                 }
             }
             showLoader(false);
